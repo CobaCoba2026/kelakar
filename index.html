@@ -3,19 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#008069">
+<meta name="theme-color" content="#0a6e5c">
 <title>Pojok Diskusi</title>
 <style>
   :root{
-    --green:#00a884; --head:#008069; --panel:#fff; --panel2:#f0f2f5; --bg:#efeae2; --dot:rgba(0,0,0,.045);
-    --in:#fff; --out:#d9fdd3; --text:#111b21; --meta:#667781; --line:#e9edef; --hover:#f5f6f6; --active:#f0f2f5;
-    --danger:#ea0038; --chip:#ffffffd9; --field:#fff; --shadow:0 1px .5px rgba(11,20,26,.13);
+    --green:#00c896; --green2:#00a884; --head:#0a6e5c; --panel:#fff; --panel2:#f3f5f7; --bg:#eef2f1; --dot:rgba(0,0,0,.05);
+    --in:#fff; --out:#dcfdf2; --text:#0e1b1a; --meta:#5e6e72; --line:#e6ebec; --hover:#f3f7f6; --active:#e8f3f0;
+    --danger:#e0245e; --chip:#ffffffe6; --field:#fff;
+    --shadow:0 1px 2px rgba(10,30,26,.06), 0 1px 1px rgba(10,30,26,.04);
+    --raise-sm:0 2px 6px rgba(10,30,26,.09), 0 1px 2px rgba(10,30,26,.07);
+    --raise:0 10px 28px rgba(8,30,26,.14), 0 3px 10px rgba(8,30,26,.08);
+    --raise-lg:0 20px 55px rgba(8,30,26,.22), 0 6px 18px rgba(8,30,26,.12);
+    --inset:inset 0 1px 2px rgba(10,30,26,.06);
+    --grad-brand:linear-gradient(135deg,#1fd1a8,#049879 55%,#046454);
+    --grad-btn:linear-gradient(180deg,#07c99e,#00a884);
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --head:#202c33; --panel:#111b21; --panel2:#202c33; --bg:#0b141a; --dot:rgba(255,255,255,.035);
-      --in:#202c33; --out:#005c4b; --text:#e9edef; --meta:#8696a0; --line:#222d34; --hover:#202c33;
-      --active:#2a3942; --chip:#182229d9; --field:#2a3942; --danger:#ff5c7c;
+      --head:#123b33; --panel:#131d1f; --panel2:#1a2628; --bg:#0c1416; --dot:rgba(255,255,255,.04);
+      --in:#1d2a2c; --out:#0b4338; --text:#eaf2f0; --meta:#8da3a0; --line:#263436; --hover:#1a2a2a;
+      --active:#223634; --chip:#16232199; --field:#243335; --danger:#ff6b8a;
+      --shadow:0 1px 2px rgba(0,0,0,.35);
+      --raise-sm:0 3px 8px rgba(0,0,0,.4);
+      --raise:0 14px 32px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.35);
+      --raise-lg:0 24px 60px rgba(0,0,0,.6);
+      --inset:inset 0 1px 2px rgba(0,0,0,.4);
+      --grad-brand:linear-gradient(135deg,#0f8f73,#0a6e5c 55%,#073f34);
+      --grad-btn:linear-gradient(180deg,#0ed3a6,#049879);
     }
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -28,47 +42,52 @@
   .ico{display:inline-flex;vertical-align:middle}
 
   /* ===== layar penuh (boot / login) ===== */
-  .screen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:var(--panel2);overflow:auto}
+  .screen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(1200px 700px at 50% -10%,color-mix(in srgb,var(--green) 10%,var(--panel2)),var(--panel2));overflow:auto}
   .screen .note{max-width:420px;text-align:center;line-height:1.5;color:var(--meta)}
   .screen .note b{display:block;color:var(--text);font-size:18px;margin-bottom:8px}
-  .auth-card{width:100%;max-width:400px;background:var(--panel);border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.14);overflow:hidden}
-  .auth-top{background:linear-gradient(135deg,#25d366,#008069);color:#fff;padding:26px 24px 22px;text-align:center}
-  .auth-top .logo{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.2);display:grid;place-items:center;margin:0 auto 10px}
-  .auth-top h1{font-size:22px}
-  .auth-top p{opacity:.9;font-size:13.5px;margin-top:4px}
-  .auth-body{padding:20px 24px 24px;display:flex;flex-direction:column;gap:12px}
-  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel2);border-radius:10px;padding:3px}
-  .seg button{padding:8px;border-radius:8px;font-weight:600;color:var(--meta)}
-  .seg button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
-  .fld{display:flex;flex-direction:column;gap:4px}
+  .auth-card{width:100%;max-width:400px;background:var(--panel);border-radius:22px;box-shadow:var(--raise-lg);overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .auth-top{background:var(--grad-brand);color:#fff;padding:32px 24px 26px;text-align:center;position:relative}
+  .auth-top::after{content:"";position:absolute;inset:auto 0 -1px 0;height:18px;background:var(--panel);border-radius:50% 50% 0 0 / 100% 100% 0 0}
+  .auth-top .logo{width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.16);display:grid;place-items:center;margin:0 auto 12px;box-shadow:var(--inset),0 8px 18px rgba(0,0,0,.18);backdrop-filter:blur(2px)}
+  .auth-top h1{font-size:23px;font-weight:700;letter-spacing:.2px}
+  .auth-top p{opacity:.92;font-size:13.5px;margin-top:5px}
+  .auth-body{padding:24px 26px 28px;display:flex;flex-direction:column;gap:14px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel2);border-radius:12px;padding:4px;box-shadow:var(--inset)}
+  .seg button{padding:9px;border-radius:9px;font-weight:600;color:var(--meta);transition:.15s}
+  .seg button.on{background:var(--panel);color:var(--text);box-shadow:var(--raise-sm)}
+  .fld{display:flex;flex-direction:column;gap:5px}
   .fld label{font-size:12.5px;color:var(--meta);font-weight:600}
-  .fld input,.inp{padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);outline:0;width:100%}
-  .fld input:focus,.inp:focus{border-color:var(--green)}
-  .btn{padding:12px 16px;border-radius:999px;background:var(--green);color:#fff;font-weight:600}
+  .fld input,.inp{padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);outline:0;width:100%;box-shadow:var(--inset);transition:.15s}
+  .fld input:focus,.inp:focus{border-color:var(--green);box-shadow:var(--inset),0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
+  .btn{padding:13px 16px;border-radius:999px;background:var(--grad-btn);color:#fff;font-weight:700;letter-spacing:.2px;box-shadow:var(--raise-sm),0 1px 0 rgba(255,255,255,.25) inset;transition:.15s}
+  .btn:hover{filter:brightness(1.05);box-shadow:var(--raise)}
+  .btn:active{transform:translateY(1px);box-shadow:var(--shadow)}
   .btn:disabled{opacity:.6}
-  .btn.ghost{background:var(--panel2);color:var(--text)}
-  .btn.danger{background:var(--danger);color:#fff}
+  .btn.ghost{background:var(--panel2);color:var(--text);box-shadow:var(--inset)}
+  .btn.danger{background:linear-gradient(180deg,#ff5c7f,var(--danger));color:#fff}
   .btn.sm{padding:7px 14px;font-size:13.5px}
-  .msg-err{color:var(--danger);font-size:13.5px;min-height:1.2em}
-  .msg-ok{color:var(--green);font-size:13.5px}
+  .msg-err{color:var(--danger);font-size:13.5px;min-height:1.2em;font-weight:500}
+  .msg-ok{color:var(--green2);font-size:13.5px;font-weight:500}
 
   /* ===== layout utama ===== */
-  .app{display:flex;height:100dvh;max-width:1500px;margin:0 auto;background:var(--panel);position:relative;overflow:hidden}
+  .app{display:flex;height:100dvh;max-width:1500px;margin:0 auto;background:var(--panel);position:relative;overflow:hidden;box-shadow:var(--raise-lg)}
   .side{width:390px;max-width:100%;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel);flex:none}
-  .side-head{display:flex;align-items:center;gap:6px;padding:10px 12px;background:var(--panel2);padding-top:calc(10px + env(safe-area-inset-top))}
-  .side-head h2{font-size:19px;padding:0 6px}
-  .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--meta);flex:none}
-  .icon-btn:hover{background:rgba(128,128,128,.15)}
+  .side-head{display:flex;align-items:center;gap:6px;padding:12px 14px;background:var(--grad-brand);padding-top:calc(12px + env(safe-area-inset-top));box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative;z-index:1}
+  .side-head h2{font-size:19px;padding:0 6px;color:#fff;font-weight:700}
+  .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--meta);flex:none;transition:.15s}
+  .icon-btn:hover{background:rgba(128,128,128,.15);transform:translateY(-1px)}
   .icon-btn.on-head{color:#fff}
-  .search{padding:8px 12px}
-  .search input{width:100%;padding:9px 14px;border-radius:10px;border:0;background:var(--panel2);outline:0}
+  .side-head .icon-btn{color:#fff}
+  .side-head .icon-btn:hover{background:rgba(255,255,255,.18)}
+  .search{padding:10px 12px}
+  .search input{width:100%;padding:10px 14px;border-radius:12px;border:0;background:var(--panel2);outline:0;box-shadow:var(--inset)}
   .tabs{display:flex;border-bottom:1px solid var(--line)}
-  .tabs button{flex:1;padding:11px;color:var(--meta);font-weight:600;border-bottom:3px solid transparent}
-  .tabs button.on{color:var(--green);border-color:var(--green)}
+  .tabs button{flex:1;padding:12px;color:var(--meta);font-weight:600;border-bottom:3px solid transparent;transition:.15s}
+  .tabs button.on{color:var(--green2);border-color:var(--green)}
   .list{flex:1;overflow-y:auto}
-  .item{display:flex;gap:12px;padding:10px 14px;cursor:pointer;align-items:center;border-bottom:1px solid transparent}
+  .item{display:flex;gap:12px;padding:11px 14px;cursor:pointer;align-items:center;border-bottom:1px solid transparent;transition:background .12s}
   .item:hover{background:var(--hover)}
-  .item.active{background:var(--active)}
+  .item.active{background:var(--active);box-shadow:var(--inset)}
   .item-main{flex:1;min-width:0}
   .item-top,.item-bot{display:flex;align-items:center;gap:8px;justify-content:space-between}
   .item-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
@@ -79,8 +98,9 @@
   .empty-note{padding:30px 24px;text-align:center;color:var(--meta);line-height:1.5}
   .empty-note .btn{margin-top:12px}
 
-  .avatar{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;overflow:hidden;flex:none;user-select:none;background:#6b7c85}
+  .avatar{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;overflow:hidden;flex:none;user-select:none;background:#6b7c85;box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 2px var(--panel)}
   .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .badge{box-shadow:var(--raise-sm)}
 
   /* ===== panel chat ===== */
   .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg);position:relative}
@@ -88,7 +108,7 @@
   .placeholder .big{width:92px;height:92px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;margin:0 auto 18px;color:var(--green)}
   .placeholder h2{color:var(--text);font-weight:500;margin-bottom:8px}
   .chat{display:flex;flex-direction:column;height:100%;min-height:0}
-  .chat-head{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel2);padding-top:calc(8px + env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+  .chat-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--panel);padding-top:calc(9px + env(safe-area-inset-top));border-bottom:1px solid var(--line);box-shadow:0 1px 8px rgba(0,0,0,.05);position:relative;z-index:1}
   .chat-head .hit{cursor:pointer}
   .chat-head h2{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chat-head p{font-size:12.5px;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -104,8 +124,8 @@
   .row.first{margin-top:10px}
   .row.out{flex-direction:row-reverse}
   .row .spacer{width:30px;flex:none}
-  .bubble{position:relative;max-width:min(78%,540px);padding:6px 9px 6px 10px;border-radius:10px;background:var(--in);box-shadow:var(--shadow);line-height:1.35;overflow-wrap:anywhere}
-  .row.out .bubble{background:var(--out)}
+  .bubble{position:relative;max-width:min(78%,540px);padding:7px 10px 6px 11px;border-radius:14px;background:var(--in);box-shadow:var(--raise-sm);line-height:1.4;overflow-wrap:anywhere}
+  .row.out .bubble{background:linear-gradient(165deg,color-mix(in srgb,var(--out) 92%,#fff),var(--out))}
   .row.in.first .bubble{border-top-left-radius:2px}
   .row.out.first .bubble{border-top-right-radius:2px}
   .row.first .bubble::before{content:"";position:absolute;top:0;width:9px;height:12px;background:inherit}
@@ -129,10 +149,12 @@
   .reply-bar{display:flex;align-items:center;gap:8px;padding:8px 12px 0;background:var(--panel2)}
   .reply-bar .quote{flex:1;cursor:default}
   .composer{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel2)}
-  #ta{flex:1;resize:none;border:0;outline:0;background:var(--field);padding:10px 14px;border-radius:22px;max-height:120px;min-height:42px;line-height:1.35;box-shadow:var(--shadow)}
+  #ta{flex:1;resize:none;border:0;outline:0;background:var(--field);padding:11px 16px;border-radius:24px;max-height:120px;min-height:44px;line-height:1.4;box-shadow:var(--raise-sm)}
   #ta::placeholder{color:var(--meta)}
-  #send{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
-  #send:disabled{opacity:.55}
+  #send{width:46px;height:46px;border-radius:50%;background:var(--grad-btn);color:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--raise-sm),0 1px 0 rgba(255,255,255,.25) inset;transition:.15s}
+  #send:hover{transform:translateY(-1px);box-shadow:var(--raise)}
+  #send:active{transform:translateY(1px)}
+  #send:disabled{opacity:.55;transform:none;box-shadow:var(--shadow)}
   .blocked-bar{padding:14px;text-align:center;background:var(--panel2);color:var(--meta);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   .blocked-bar button{color:var(--green);font-weight:600;margin-left:6px}
 
@@ -143,16 +165,16 @@
   .ctx button.danger{color:var(--danger)}
   .overlay{position:fixed;inset:0;background:rgba(11,20,26,.6);backdrop-filter:blur(3px);display:none;place-items:center;z-index:50;padding:16px}
   .overlay.show{display:grid}
-  .modal{background:var(--panel);width:100%;max-width:420px;max-height:92dvh;border-radius:16px;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35);animation:pop .2s ease-out;overflow:hidden}
-  .m-head{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 20px;border-bottom:1px solid var(--line)}
+  .modal{background:var(--panel);width:100%;max-width:420px;max-height:92dvh;border-radius:20px;display:flex;flex-direction:column;box-shadow:var(--raise-lg);animation:pop .2s ease-out;overflow:hidden}
+  .m-head{display:flex;align-items:center;gap:6px;padding:10px 10px 10px 22px;border-bottom:1px solid var(--line)}
   .m-head h3{flex:1;font-size:17px}
   .m-body{padding:16px 20px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
   .center{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
   .center h4{font-size:20px;font-weight:600}
   .center small{color:var(--meta)}
   .row-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-  .act{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 16px;border-radius:12px;background:var(--panel2);color:var(--green);font-size:12.5px;min-width:76px}
-  .act:hover{filter:brightness(.96)}
+  .act{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 16px;border-radius:14px;background:var(--panel2);color:var(--green2);font-size:12.5px;min-width:76px;box-shadow:var(--raise-sm);transition:.15s}
+  .act:hover{box-shadow:var(--raise);transform:translateY(-1px)}
   .opt{display:flex;align-items:center;gap:12px;padding:12px 6px;width:100%;text-align:left;border-radius:8px}
   .opt:hover{background:var(--hover)}
   .opt.danger{color:var(--danger)}
@@ -217,7 +239,7 @@
       <div class="fld signup-only hidden"><label for="aName">Nama tampilan</label><input id="aName" maxlength="50" placeholder="Nama Anda"></div>
       <div class="fld signup-only hidden"><label for="aUser">Username</label><input id="aUser" maxlength="20" placeholder="huruf kecil, angka, _" autocapitalize="none" autocomplete="username"></div>
       <div class="fld"><label for="aEmail">Email</label><input id="aEmail" type="email" required placeholder="nama@email.com" autocomplete="email"></div>
-      <div class="fld"><label for="aPass">Kata sandi</label><input id="aPass" type="password" required minlength="6" placeholder="minimal 6 karakter" autocomplete="current-password"></div>
+      <div class="fld"><label for="aPass">Kata sandi</label><input id="aPass" type="password" required placeholder="Kata sandi" autocomplete="current-password"></div>
       <div class="msg-err" id="authMsg"></div>
       <button class="btn" id="authBtn" type="submit">Masuk</button>
     </form>
@@ -282,7 +304,7 @@
    ==================================================================== */
 const CONFIG = {
   url: 'https://kvinhcuokwnmhckvormo.supabase.co',
-  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aW5oY3Vva3dubWhja3Zvcm1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjU1MTQ1OCwiZXhwIjoyMTEyMTI3NDU4fQ.Qs5LFJN25435vQzbueIqtauKNuSGEawsIRjviDn444s'
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aW5oY3Vva3dubWhja3Zvcm1vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTE0NTgsImV4cCI6MjExMjEyNzQ1OH0.91NQeV-UoTj7980len7DixOiYHfxVbA6ZwX37cGKL24'
 };
 
 /* ============================ util ============================ */
@@ -461,11 +483,14 @@ function setAuthMode(m) {
 }
 const authErr = (m) => {
   const map = [['Invalid login', 'Email atau kata sandi salah.'], ['Email not confirmed', 'Email belum dikonfirmasi. Cek kotak masuk Anda.'],
-    ['already registered', 'Email sudah terdaftar. Silakan masuk.'], ['Password should', 'Kata sandi minimal 6 karakter.'],
+    ['already registered', 'Email sudah terdaftar. Silakan masuk.'], ['Password should', 'Kata sandi tidak memenuhi syarat panjang minimal yang diatur di Supabase.'],
     ['rate limit', 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'], ['valid email', 'Format email tidak valid.']];
   for (const [k, v] of map) if (m.includes(k)) return v;
   return m;
 };
+function clearAuthFields() {
+  $('aEmail').value = ''; $('aPass').value = ''; $('aName').value = ''; $('aUser').value = '';
+}
 async function submitAuth(e) {
   e.preventDefault();
   const msg = $('authMsg'), btn = $('authBtn');
@@ -485,9 +510,12 @@ async function submitAuth(e) {
       if (!free) throw new Error('Username sudah dipakai, pilih yang lain.');
       const { data, error } = await db.auth.signUp({ email, password, options: { data: { username, display_name } } });
       if (error) throw error;
-      if (!data.session) { setAuthMode('login'); msg.className = 'msg-ok'; msg.textContent = 'Akun dibuat. Cek email untuk konfirmasi, lalu masuk.'; }
+      if (!data.session) { setAuthMode('login'); msg.className = 'msg-ok'; msg.textContent = 'Akun dibuat. Cek email untuk konfirmasi, lalu masuk.'; clearAuthFields(); }
     }
-  } catch (err) { msg.className = 'msg-err'; msg.textContent = authErr(err.message || String(err)); }
+  } catch (err) {
+    msg.className = 'msg-err'; msg.textContent = authErr(err.message || String(err));
+    clearAuthFields();
+  }
   btn.disabled = false;
 }
 function showScreen(which) {
@@ -1142,7 +1170,7 @@ function stopApp() {
   sigChans.clear();
   Object.assign(S, { started: null, user: null, me: null, chats: [], contacts: new Set(), blocked: new Set(), active: null, msgs: [], members: [], reply: null, online: new Set(), typing: new Map(), typCh: null, tab: 'chats', q: '' });
   S.profiles.clear(); closeModal(); closeChat(); $('q').value = ''; syncTabs(); document.title = 'Buku Tamu';
-  $('aPass').value = ''; showScreen('auth');
+  clearAuthFields(); setAuthMode('login'); showScreen('auth');
 }
 
 function initUI() {
@@ -1185,7 +1213,11 @@ async function boot() {
   if (!window.supabase) return fatal('Pustaka Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.');
   if (CONFIG.url.includes('URL_PROJECT_ANDA') || CONFIG.key.includes('ANON_KEY_ANDA'))
     return fatal('Isi CONFIG.url dan CONFIG.key di bagian atas index.html dengan data dari Supabase (Project Settings → API), lalu deploy ulang.');
-  try { db = supabase.createClient(CONFIG.url, CONFIG.key); }
+  try {
+    db = supabase.createClient(CONFIG.url, CONFIG.key, {
+      auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false }
+    });
+  }
   catch (e) { return fatal('URL atau kunci Supabase tidak valid: ' + e.message); }
 
   db.auth.onAuthStateChange((ev, session) => {
