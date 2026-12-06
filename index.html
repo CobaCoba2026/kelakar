@@ -631,7 +631,7 @@ function preview(c) {
 }
 function chatItem(c) {
   return h('div', { class: 'item' + (c.id === S.active ? ' active' : ''), onclick: () => openChat(c.id), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); chatMenuAt(e, c); } },
-    avatar(chatAvObj(c), 48, c.type === 'group'),
+    (c.type === 'group' ? avatar(chatAvObj(c), 48, true) : ringAv(c.other_id, 48, true)),
     h('div', { class: 'item-main' },
       h('div', { class: 'item-top' }, h('span', { class: 'item-title' }, chatTitle(c), c.favorite ? ' ⭐' : ''),
         h('span', { class: 'item-time' + (c.unread ? ' unread' : '') }, c.last_kind ? listTime(c.last_at) : '')),
@@ -662,7 +662,7 @@ function renderList() {
       return;
     }
     rows.forEach(p => box.append(h('div', { class: 'item', onclick: () => startChatWith(p.id) },
-      avatar(p, 48), h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, p.display_name),
+      ringAv(p.id, 48, true), h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, p.display_name),
         h('div', { class: 'item-prev' }, S.blocked.has(p.id) ? 'Diblokir' : (p.about || '@' + p.username))))));
   }
 }
@@ -682,7 +682,7 @@ function renderStatus() {
 }
 function renderChatHeader() {
   const c = activeChat(); if (!c) return;
-  $('chAvatar').replaceChildren(avatar(chatAvObj(c), 40, c.type === 'group'));
+  $('chAvatar').replaceChildren((c.type === 'group' ? avatar(chatAvObj(c), 40, true) : ringAv(c.other_id, 40, false)));
   $('chTitle').textContent = chatTitle(c);
   renderStatus();
   const direct = c.type === 'direct';
@@ -1129,7 +1129,9 @@ async function loadStories() {
   await loadProfiles(data.map(s => s.user_id));
   const { data: v } = await db.from('story_views').select('story_id').eq('viewer', S.me.id);
   S.seen = new Set((v || []).map(x => x.story_id)); S.stories = data;
-  if (S.tab === 'stories' && !document.querySelector('.sv') && !$('overlay').classList.contains('show')) renderList();
+  const sg = data.map(s => s.id).join() + '|' + [...S.seen].join();
+  if (sg === S.sg) return; S.sg = sg;
+  if (!document.querySelector('.sv') && !$('overlay').classList.contains('show')) { renderList(); if (S.active) renderChatHeader(); }
 }
 function renderStories(box) {
   const by = new Map(); S.stories.forEach(s => { if (!by.has(s.user_id)) by.set(s.user_id, []); by.get(s.user_id).push(s); });
@@ -1264,6 +1266,16 @@ function videoDuration(f) {
     v.onerror = () => { URL.revokeObjectURL(u); rej(); };
     v.src = u;
   });
+}
+
+/* avatar dengan lingkaran status (hijau = belum dilihat, abu-abu = sudah) */
+function ringAv(uid, size, click) {
+  const l = S.stories.filter(s => s.user_id === uid);
+  if (!l.length || uid === S.me.id) return avatar(prof(uid), size);
+  const seen = l.every(s => S.seen.has(s.id));
+  const d = h('div', { class: 'ring' + (seen ? ' seen' : ''), title: 'Lihat status' }, avatar(prof(uid), size - 6));
+  if (click) d.onclick = (e) => { e.stopPropagation(); openStories(uid); };
+  return d;
 }
 
 function openProfile() {
