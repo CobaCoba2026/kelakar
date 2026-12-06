@@ -18,7 +18,7 @@
     --grad-brand:linear-gradient(135deg,#1fd1a8,#049879 55%,#046454);
     --grad-btn:linear-gradient(180deg,#07c99e,#00a884);
   }
-  @media (prefers-color-scheme: dark){
+  @media (prefers-color-scheme: dark), (min-width: 761px){
     :root{
       --head:#123b33; --panel:#131d1f; --panel2:#1a2628; --bg:#0c1416; --dot:rgba(255,255,255,.04);
       --in:#1d2a2c; --out:#0b4338; --text:#eaf2f0; --meta:#8da3a0; --line:#263436; --hover:#1a2a2a;
@@ -217,6 +217,18 @@
   .sv-tap{position:absolute;top:0;bottom:0;width:35%;z-index:2}
   .swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
   .swatch.on{border-color:var(--text)}
+  .sv-body video{max-width:100%;max-height:100%}
+  .sv-cap.clear{background:none;font-size:20px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+  .modal video{max-width:100%;max-height:220px;border-radius:8px}
+  @media (prefers-color-scheme: dark), (min-width: 761px){ html{color-scheme:dark} }
+  @media (min-width:761px){
+    .screen{place-items:safe center;background:radial-gradient(900px 520px at 50% -10%,color-mix(in srgb,var(--green) 16%,transparent),transparent),radial-gradient(700px 500px at 100% 100%,rgba(4,152,121,.12),transparent),var(--bg)}
+    .auth-card{max-width:760px}
+    .auth-top{padding:24px 24px 22px}
+    .auth-top .logo{width:52px;height:52px;margin-bottom:8px}
+    .auth-body{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;padding:24px 38px 30px}
+    .auth-body .seg,.auth-body .msg-err,.auth-body .btn{grid-column:1/-1}
+  }
   .chips .cnt{font-style:normal;margin-left:6px;background:var(--green);color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;font-size:11.5px;display:inline-grid;place-items:center}
   .pinmark{margin-left:auto;font-size:12px;opacity:.7}
   textarea.inp{resize:vertical}
@@ -397,7 +409,7 @@ function setIcon(el, name, size) { el.replaceChildren(icon(name, size)); }
 
 const hue = (s) => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
 const initials = (s) => (String(s).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
-const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const isDark = () => matchMedia('(prefers-color-scheme: dark), (min-width: 761px)').matches;
 const nameColor = (s) => `hsl(${hue(s)} 65% ${isDark() ? 68 : 36}%)`;
 const dayKey = (d) => d.toLocaleDateString('en-CA');
 const timeStr = (d) => d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -478,7 +490,7 @@ async function uploadAvatar(file) {
 }
 function pickImage() {
   return new Promise(res => {
-    const i = h('input', { type: 'file', accept: 'image/*' });
+    const i = h('input', { type: 'file', accept: PICK_ACCEPT }); PICK_ACCEPT = 'image/*';
     i.onchange = () => res(i.files[0] || null);
     i.click();
   });
@@ -1145,7 +1157,7 @@ function openStories(uid) {
   function show() {
     const s = list[i], p = prof(uid), mine = uid === S.me.id;
     bars.forEach((b, k) => { const f = b.firstChild; f.style.transition = 'none'; f.style.width = k < i ? '100%' : '0'; });
-    const f = bars[i].firstChild; void f.offsetWidth; f.style.transition = 'width 5s linear'; f.style.width = '100%';
+    const play = (sec) => { clearTimeout(timer); const f = bars[i].firstChild; f.style.transition = 'none'; f.style.width = '0'; void f.offsetWidth; f.style.transition = `width ${sec}s linear`; f.style.width = '100%'; timer = setTimeout(() => go(i + 1), sec * 1000); };
     head.replaceChildren(avatar(p, 38), h('div', { class: 'grow' }, h('b', null, mine ? 'Status saya' : p.display_name), h('div', { style: 'font-size:12px;opacity:.8' }, timeStr(new Date(s.created_at)))));
     if (mine) head.append(
       iconBtn('eye', 'Dilihat oleh', async () => {
@@ -1160,33 +1172,50 @@ function openStories(uid) {
       }, 'on-head'));
     head.append(iconBtn('close', 'Tutup', close, 'on-head'));
     body.replaceChildren(); body.style.background = '#000';
-    if (s.kind === 'image' && /^https:\/\//.test(s.image_url || '')) { body.append(h('img', { src: s.image_url, alt: '' })); if (s.body) body.append(h('div', { class: 'sv-cap' }, s.body)); }
-    else { body.style.background = s.bg || '#0a6e5c'; body.append(h('div', { class: 'sv-text' }, s.body)); }
+    if ((s.kind === 'image' || s.kind === 'video') && /^https:\/\//.test(s.image_url || '')) {
+      if (s.kind === 'image') body.append(h('img', { src: s.image_url, alt: '' }));
+      else {
+        const v = h('video', { src: s.image_url, playsinline: true, autoplay: true });
+        v.onloadedmetadata = () => play(Math.min(31, v.duration || 10)); v.onended = () => go(i + 1); v.onerror = () => play(5);
+        v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); body.append(v);
+      }
+      if (s.body) body.append(h('div', { class: 'sv-cap' + (s.bg === 'transparent' ? ' clear' : '') }, s.body));
+    }
+    else { body.style.background = s.bg === 'transparent' ? 'linear-gradient(160deg,#0b1416,#102a26)' : (s.bg || '#0a6e5c'); body.append(h('div', { class: 'sv-text' }, s.body)); }
     body.append(h('div', { class: 'sv-tap', style: 'left:0', onclick: () => go(i - 1) }), h('div', { class: 'sv-tap', style: 'right:0', onclick: () => go(i + 1) }));
     if (!mine && !S.seen.has(s.id)) { S.seen.add(s.id); db.from('story_views').insert({ story_id: s.id, viewer: S.me.id }).then(() => {}); }
-    timer = setTimeout(() => go(i + 1), 5000);
+    if (s.kind !== 'video') play(5);
   }
   document.body.append(ui); show();
 }
 function openNewStory() {
-  let bg = '#0a6e5c', blob = null, imgUrl = null;
-  const colors = ['#0a6e5c', '#5b3cc4', '#c2185b', '#e65100', '#1565c0', '#37474f'];
+  let bg = '#0a6e5c', blob = null, imgUrl = null, isVid = false;
+  const colors = ['#0a6e5c', '#5b3cc4', '#c2185b', '#e65100', '#1565c0', '#37474f', 'transparent'];
   const ta = h('textarea', { class: 'inp', rows: '3', maxlength: '500', placeholder: 'Tulis status…' });
   const prev = h('div', { class: 'center', style: 'border-radius:14px;padding:22px;min-height:120px;justify-content:center;color:#fff;font-weight:600;overflow-wrap:anywhere' });
   const paint = () => {
-    prev.style.background = blob ? '#000' : bg;
-    prev.replaceChildren(blob ? h('img', { src: imgUrl, style: 'max-width:100%;max-height:220px;border-radius:8px' }) : (ta.value || 'Pratinjau status'));
+    prev.style.background = blob ? '#000' : (bg === 'transparent' ? '#0b1416' : bg);
+    prev.replaceChildren(blob ? (isVid ? h('video', { src: imgUrl, controls: true, muted: true, playsinline: true }) : h('img', { src: imgUrl, style: 'max-width:100%;max-height:220px;border-radius:8px' })) : (ta.value || 'Pratinjau status'));
   };
   const sw = h('div', { class: 'row-actions' }, colors.map(c => {
-    const b = h('button', { class: 'swatch' + (c === bg ? ' on' : ''), type: 'button', 'aria-label': 'Warna', style: 'background:' + c });
+    const b = h('button', { class: 'swatch' + (c === bg ? ' on' : ''), type: 'button', 'aria-label': 'Warna', style: 'background:' + (c === 'transparent' ? 'repeating-conic-gradient(#8a8a8a 0 25%,#d0d0d0 0 50%) 50%/12px 12px' : c) });
     b.onclick = () => { bg = c; sw.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === b)); paint(); };
     return b;
   }));
   ta.oninput = paint;
-  const pick = h('button', { class: 'btn ghost sm', type: 'button' }, 'Pilih foto');
+  const pick = h('button', { class: 'btn ghost sm', type: 'button' }, 'Pilih foto / video');
   pick.onclick = async () => {
+    PICK_ACCEPT = 'image/*,video/*';
     const f = await pickImage(); if (!f) return;
-    try { blob = await resizeKeep(f); imgUrl = URL.createObjectURL(blob); ta.placeholder = 'Keterangan (opsional)'; paint(); } catch { toast('File bukan gambar'); }
+    try {
+      if (f.type.startsWith('video/')) {
+        if (f.size > 25 * 1024 * 1024) return toast('Video maksimal 25 MB');
+        const d = await videoDuration(f); if (d > 31) return toast('Video maksimal 30 detik');
+        blob = f; isVid = true;
+      } else { blob = await resizeKeep(f); isVid = false; }
+      if (imgUrl) URL.revokeObjectURL(imgUrl);
+      imgUrl = URL.createObjectURL(blob); ta.placeholder = 'Keterangan (opsional)'; paint();
+    } catch { toast('File tidak didukung'); }
   };
   const go = h('button', { class: 'btn', type: 'button' }, 'Posting');
   go.onclick = async () => {
@@ -1195,11 +1224,12 @@ function openNewStory() {
     try {
       let image_url = null;
       if (blob) {
-        const path = `${S.me.id}/${crypto.randomUUID()}.jpg`;
-        const { error: e1 } = await db.storage.from('stories').upload(path, blob, { contentType: 'image/jpeg' }); if (e1) throw e1;
+        const ext = isVid ? (blob.type.includes('webm') ? 'webm' : blob.type.includes('quicktime') ? 'mov' : 'mp4') : 'jpg';
+        const path = `${S.me.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: e1 } = await db.storage.from('stories').upload(path, blob, { contentType: isVid ? (blob.type || 'video/mp4') : 'image/jpeg' }); if (e1) throw e1;
         image_url = db.storage.from('stories').getPublicUrl(path).data.publicUrl;
       }
-      const { error } = await db.from('stories').insert({ user_id: S.me.id, kind: blob ? 'image' : 'text', body: text, bg, image_url });
+      const { error } = await db.from('stories').insert({ user_id: S.me.id, kind: blob ? (isVid ? 'video' : 'image') : 'text', body: text, bg, image_url });
       if (error) throw error;
       closeModal(); await loadStories(); renderList(); toast('Status diposting');
     } catch { toast('Gagal memposting status'); }
@@ -1222,6 +1252,17 @@ async function loadMyPhoto() {
     const { data } = await db.from('profile_private').select('avatar_url').eq('id', S.me.id).maybeSingle();
     S.myPhoto = data ? data.avatar_url : null;
   }
+}
+
+let PICK_ACCEPT = 'image/*';
+function videoDuration(f) {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video'), u = URL.createObjectURL(f);
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(v.duration); };
+    v.onerror = () => { URL.revokeObjectURL(u); rej(); };
+    v.src = u;
+  });
 }
 
 function openProfile() {
