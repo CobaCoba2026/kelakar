@@ -217,6 +217,7 @@
   .sv-tap{position:absolute;top:0;bottom:0;width:35%;z-index:2}
   .swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
   .swatch.on{border-color:var(--text)}
+  .chips .cnt{font-style:normal;margin-left:6px;background:var(--green);color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;font-size:11.5px;display:inline-grid;place-items:center}
   .pinmark{margin-left:auto;font-size:12px;opacity:.7}
   textarea.inp{resize:vertical}
 
@@ -289,7 +290,7 @@
       <button class="icon-btn" id="btnLogout" title="Keluar"></button>
     </div>
     <div class="search"><input id="q" placeholder="Cari chat atau kontak" autocomplete="off"></div>
-    <div class="chips" id="chips"><button class="on" data-f="all">Semua</button><button data-f="unread">Belum dibaca</button><button data-f="group">Grup</button><button data-f="fav">Favorit</button></div>
+    <div class="chips" id="chips"><button class="on" data-f="all">Semua<i class="cnt hidden"></i></button><button data-f="unread">Belum dibaca<i class="cnt hidden"></i></button><button data-f="group">Grup<i class="cnt hidden"></i></button><button data-f="fav">Favorit<i class="cnt hidden"></i></button></div>
     <div class="tabs"><button class="on" data-tab="chats">Chat</button><button data-tab="contacts">Kontak</button><button data-tab="stories">Status</button></div>
     <div class="list" id="list"></div>
   </aside>
@@ -445,8 +446,9 @@ function avatar(p, size = 40, group = false) {
     if (group) { d.style.background = '#6b7c85'; d.append(icon('group', Math.round(size * .55))); }
     else { const n = (p && p.display_name) || '?'; d.style.background = `hsl(${hue(n)} 55% 42%)`; d.append(initials(n)); }
   };
-  if (p && p.avatar_url && /^https:\/\//.test(p.avatar_url)) {
-    const img = h('img', { src: p.avatar_url, alt: '', loading: 'lazy' });
+  const pu = (p && S.me && p.id === S.me.id && S.myPhoto) || (p && p.avatar_url);
+  if (pu && /^https:\/\//.test(pu)) {
+    const img = h('img', { src: pu, alt: '', loading: 'lazy' });
     img.onerror = () => { img.remove(); fallback(); };
     d.append(img);
   } else fallback();
@@ -628,6 +630,7 @@ function renderList() {
   box.replaceChildren();
   $('chips').classList.toggle('hidden', S.tab !== 'chats');
   document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', b.dataset.f === S.filter));
+  chipCounts();
   if (S.tab === 'stories') return renderStories(box);
   if (S.tab === 'chats') {
     const F = { all: () => true, unread: c => c.unread > 0, group: c => c.type === 'group', fav: c => c.favorite };
@@ -1010,10 +1013,11 @@ function chatMenuAt(e, c) {
   showMenu({ getBoundingClientRect: () => ({ right: e.clientX + 200, bottom: e.clientY, top: e.clientY }) }, flagItems(c));
 }
 async function removeMyAvatar() {
-  const old = S.me.avatar_url;
-  const { data, error } = await db.from('profiles').update({ avatar_url: null }).eq('id', S.me.id).select().single();
+  const old = S.myPhoto || S.me.avatar_url;
+  const { error: e0 } = await db.rpc('set_my_avatar', { url: null }); if (e0) return toast('Gagal menghapus foto');
+  const { data, error } = await db.from('profiles').select('*').eq('id', S.me.id).single();
   if (error) return toast('Gagal menghapus foto');
-  S.me = data; S.profiles.set(data.id, data); renderMe(); openProfile(); toast('Foto profil dihapus');
+  S.me = data; S.profiles.set(data.id, data); await loadMyPhoto(); renderMe(); openProfile(); toast('Foto profil dihapus');
   const i = old ? old.indexOf('/avatars/') : -1;
   if (i >= 0) db.storage.from('avatars').remove([decodeURIComponent(old.slice(i + 9).split('?')[0])]);
 }
@@ -1204,26 +1208,53 @@ function openNewStory() {
   modal('Status baru', prev, ta, sw, pick, go); paint();
 }
 
+function chipCounts() {
+  const n = { all: 0, unread: 0, group: 0, fav: 0 };
+  S.chats.forEach(c => { if (!c.unread) return; n.all += c.unread; n.unread += c.unread; if (c.type === 'group') n.group += c.unread; if (c.favorite) n.fav += c.unread; });
+  document.querySelectorAll('#chips button').forEach(b => {
+    const v = n[b.dataset.f], i = b.querySelector('.cnt'); if (!i) return;
+    i.textContent = v > 99 ? '99+' : String(v); i.classList.toggle('hidden', !v);
+  });
+}
+async function loadMyPhoto() {
+  S.myPhoto = null;
+  if (S.me && S.me.hide_avatar) {
+    const { data } = await db.from('profile_private').select('avatar_url').eq('id', S.me.id).maybeSingle();
+    S.myPhoto = data ? data.avatar_url : null;
+  }
+}
+
 function openProfile() {
   const me = S.me;
   const nameI = h('input', { class: 'inp', value: me.display_name, maxlength: 50 });
   const aboutI = h('input', { class: 'inp', value: me.about || '', maxlength: 140 });
   const av = h('div', { class: 'avatar-edit' }, avatar(me, 110));
+  const hideCb = h('input', { type: 'checkbox', class: 'chk' }); hideCb.checked = !!me.hide_avatar;
+  hideCb.onchange = async () => {
+    const want = hideCb.checked, { error } = await db.rpc('set_hide_avatar', { hide: want });
+    if (error) { hideCb.checked = !want; return toast('Gagal mengubah privasi'); }
+    const { data } = await db.from('profiles').select('*').eq('id', me.id).single();
+    if (data) { S.me = data; S.profiles.set(data.id, data); }
+    await loadMyPhoto(); renderMe(); renderList(); openProfile();
+    toast(want ? 'Foto disembunyikan dari orang lain' : 'Foto terlihat oleh orang lain');
+  };
   const cam = h('div', { class: 'cam' }); cam.append(icon('camera', 18)); av.append(cam);
   av.onclick = async () => {
     const f = await pickImage(); if (!f) return;
     try {
       toast('Mengunggah…'); const url = await uploadAvatar(f);
-      const { data, error } = await db.from('profiles').update({ avatar_url: url }).eq('id', me.id).select().single();
+      const { error: e0 } = await db.rpc('set_my_avatar', { url }); if (e0) throw e0;
+      const { data, error } = await db.from('profiles').select('*').eq('id', me.id).single();
       if (error) throw error;
-      S.me = data; S.profiles.set(me.id, data); renderMe(); openProfile(); toast('Foto profil diperbarui');
+      S.me = data; S.profiles.set(me.id, data); await loadMyPhoto(); renderMe(); openProfile(); toast('Foto profil diperbarui');
     } catch { toast('Gagal mengunggah foto'); }
   };
   modal('Profil saya',
     h('div', { class: 'center' }, av, h('small', null, '@' + me.username)),
     h('div', { class: 'fld' }, h('label', null, 'Nama tampilan'), nameI),
     h('div', { class: 'fld' }, h('label', null, 'Info'), aboutI),
-    me.avatar_url ? h('button', { class: 'opt danger', type: 'button', onclick: removeMyAvatar }, icon('trash'), 'Hapus foto profil') : null,
+    h('label', { class: 'prow', style: 'cursor:pointer' }, h('div', { class: 'grow' }, h('b', null, 'Sembunyikan foto profil'), h('small', null, 'Orang lain hanya melihat inisial nama Anda')), hideCb),
+    (me.avatar_url || S.myPhoto) ? h('button', { class: 'opt danger', type: 'button', onclick: removeMyAvatar }, icon('trash'), 'Hapus foto profil') : null,
     h('button', { class: 'btn', type: 'button', onclick: async () => {
       const dn = nameI.value.trim(); if (!dn) return toast('Nama tidak boleh kosong');
       const { data, error } = await db.from('profiles').update({ display_name: dn, about: aboutI.value.trim() }).eq('id', me.id).select().single();
@@ -1431,7 +1462,7 @@ async function startApp(user) {
     p = r.data; if (!p) await sleep(600);
   }
   if (!p) { toast('Profil tidak ditemukan. Pastikan schema.sql sudah dijalankan.'); await db.auth.signOut(); return; }
-  S.me = p; S.profiles.set(p.id, p);
+  S.me = p; S.profiles.set(p.id, p); await loadMyPhoto();
   renderMe();
   await Promise.all([loadContacts(), loadBlocks()]);
   await loadChats();
