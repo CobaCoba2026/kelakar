@@ -218,6 +218,7 @@
   .sv-tap{position:absolute;top:0;bottom:0;width:35%;z-index:2}
   .swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
   .swatch.on{border-color:var(--text)}
+  .item-prev mark{background:none;color:var(--green);font-weight:700}
   .sv-body video{max-width:100%;max-height:100%}
   .sv-cap.clear{background:none;font-size:20px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85)}
   .modal video{max-width:100%;max-height:220px;border-radius:8px}
@@ -638,7 +639,8 @@ function chatItem(c) {
       h('div', { class: 'item-bot' }, h('span', { class: 'item-prev' }, preview(c)),
         (c.pinned ? h('span', { class: 'pinmark' }, '📌') : null), c.unread ? h('span', { class: 'badge' }, c.unread > 99 ? '99+' : String(c.unread)) : null)));
 }
-function renderList() {
+function renderList() { renderListBase(); appendHits(); }
+function renderListBase() {
   const box = $('list'), q = S.q.trim().toLowerCase();
   box.replaceChildren();
   $('chips').classList.toggle('hidden', S.tab !== 'chats');
@@ -647,7 +649,7 @@ function renderList() {
   if (S.tab === 'stories') return renderStories(box);
   if (S.tab === 'chats') {
     const F = { all: () => true, unread: c => c.unread > 0, group: c => c.type === 'group', fav: c => c.favorite };
-    const rows = S.chats.filter(c => (!q || chatTitle(c).toLowerCase().includes(q)) && F[S.filter](c))
+    const rows = S.chats.filter(c => (!q || (chatTitle(c) + ' ' + (c.type === 'direct' ? prof(c.other_id).username : '')).toLowerCase().includes(q)) && F[S.filter](c))
       .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
     if (!rows.length) {
       box.append(h('div', { class: 'empty-note' }, q ? 'Tidak ada chat yang cocok.' : 'Belum ada chat.', !q ? h('div', null, h('button', { class: 'btn sm', onclick: openAddContact }, 'Tambah kontak')) : null));
@@ -655,7 +657,7 @@ function renderList() {
     }
     rows.forEach(c => box.append(chatItem(c)));
   } else {
-    const rows = [...S.contacts].map(prof).filter(p => !q || (p.display_name + ' ' + p.username).toLowerCase().includes(q))
+    const rows = [...S.contacts].map(prof).filter(p => !q || (p.display_name + ' ' + p.username + ' ' + (p.about || '')).toLowerCase().includes(q))
       .sort((a, b) => a.display_name.localeCompare(b.display_name));
     if (!rows.length) {
       box.append(h('div', { class: 'empty-note' }, q ? 'Kontak tidak ditemukan.' : 'Belum ada kontak.', !q ? h('div', null, h('button', { class: 'btn sm', onclick: openAddContact }, 'Cari & tambah kontak')) : null));
@@ -695,7 +697,7 @@ function renderChatHeader() {
 }
 async function openChat(id) {
   if (!chatById(id)) return;
-  S.active = id; S.reply = null; S.msgs = []; S.members = []; S.typing.clear(); S.rend = null; finishRec(false);
+  S.active = id; S.reply = null; S.msgs = []; S.members = []; S.typing.clear(); S.rend = null; S.limit = 150; finishRec(false);
   $('app').classList.add('chat-open');
   $('ph').classList.add('hidden'); $('chatView').classList.remove('hidden');
   $('msgs').replaceChildren();
@@ -728,7 +730,7 @@ function isRead(m) {
 const sig = (a) => a.map(m => m.id + (m.deleted ? 'd' : '')).join(',');
 async function loadMessages(id, first = false) {
   const c = chatById(id); if (!c) return;
-  let q = db.from('messages').select('*').eq('conversation_id', id).order('created_at', { ascending: false }).limit(150);
+  let q = db.from('messages').select('*').eq('conversation_id', id).order('created_at', { ascending: false }).limit(S.limit || 150);
   if (c.cleared_at) q = q.gt('created_at', c.cleared_at);
   const { data, error } = await q;
   if (error || S.active !== id) return;
@@ -1278,6 +1280,55 @@ function ringAv(uid, size, click) {
   return d;
 }
 
+/* ---------- cari isi pesan ---------- */
+let msgT, msgTok = 0;
+function msgSearch() {
+  clearTimeout(msgT);
+  const t = S.q.trim();
+  if (t.length < 2) { S.hits = []; S.hitQ = ''; return; }
+  msgT = setTimeout(async () => {
+    const tok = ++msgTok, esc = t.replace(/[\\%_]/g, '\\$&');
+    const { data, error } = await db.from('messages').select('id,conversation_id,sender_id,body,created_at')
+      .eq('kind', 'text').eq('deleted', false).ilike('body', `%${esc}%`).order('created_at', { ascending: false }).limit(60);
+    if (tok !== msgTok || S.q.trim() !== t) return;
+    if (error) { S.hits = []; S.hitQ = t; return renderList(); }
+    await loadProfiles(data.map(m => m.sender_id));
+    if (tok !== msgTok) return;
+    S.hits = data.filter(m => { const c = chatById(m.conversation_id); return c && (!c.cleared_at || m.created_at > c.cleared_at); });
+    S.hitQ = t; renderList();
+  }, 300);
+}
+function hitSnippet(body, q) {
+  const i = body.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return h('span', null, snippet(body, 80));
+  const s = Math.max(0, i - 24), e = Math.min(body.length, i + q.length + 56), flat = (x) => x.replace(/\n/g, ' ');
+  return h('span', null, (s > 0 ? '…' : '') + flat(body.slice(s, i)), h('mark', null, body.slice(i, i + q.length)),
+    flat(body.slice(i + q.length, e)) + (e < body.length ? '…' : ''));
+}
+function appendHits() {
+  const q = S.q.trim(); if (S.tab === 'stories' || q.length < 2) return;
+  const box = $('list');
+  if (S.hitQ !== q) return box.append(h('div', { class: 'sec-title', style: 'padding:10px 14px' }, 'Mencari di riwayat pesan…'));
+  if (!S.hits || !S.hits.length) return;
+  box.querySelectorAll('.empty-note').forEach(e => e.remove());
+  box.append(h('div', { class: 'sec-title', style: 'padding:12px 14px 4px' }, `Pesan (${S.hits.length})`));
+  S.hits.forEach(m => {
+    const c = chatById(m.conversation_id); if (!c) return;
+    const who = m.sender_id === S.me.id ? 'Anda: ' : (c.type === 'group' ? prof(m.sender_id).display_name.split(' ')[0] + ': ' : '');
+    box.append(h('div', { class: 'item', onclick: () => openHit(m) },
+      avatar(chatAvObj(c), 48, c.type === 'group'),
+      h('div', { class: 'item-main' },
+        h('div', { class: 'item-top' }, h('span', { class: 'item-title' }, chatTitle(c)), h('span', { class: 'item-time' }, listTime(m.created_at))),
+        h('div', { class: 'item-bot' }, h('span', { class: 'item-prev' }, who, hitSnippet(m.body, q))))));
+  });
+}
+async function openHit(m) {
+  await openChat(m.conversation_id);
+  if (S.active !== m.conversation_id) return;
+  if (!$('msgs').querySelector(`[data-id="${m.id}"]`)) { S.limit = 1000; await loadMessages(m.conversation_id); }
+  setTimeout(() => jumpTo(m.id), 60);
+}
+
 function openProfile() {
   const me = S.me;
   const nameI = h('input', { class: 'inp', value: me.display_name, maxlength: 50 });
@@ -1541,7 +1592,7 @@ function initUI() {
   $('authForm').addEventListener('submit', submitAuth);
   $('aUser').addEventListener('input', (e) => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
   $('btnMe').onclick = openProfile; $('btnAdd').onclick = openAddContact; $('btnGroup').onclick = openNewGroup; $('btnLogout').onclick = logout;
-  $('q').oninput = (e) => { S.q = e.target.value; renderList(); };
+  $('q').oninput = (e) => { S.q = e.target.value; renderList(); msgSearch(); };
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; syncTabs(); if (S.tab === 'stories') loadStories(); });
   $('btnBack').onclick = closeChat;
   $('btnBroadcast').onclick = openBroadcast; $('mic').onclick = startRec; $('recCancel').onclick = () => finishRec(false);
