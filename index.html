@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a6e5c">
 <title>Pojok Diskusi</title>
@@ -18,7 +19,7 @@
     --grad-brand:linear-gradient(135deg,#1fd1a8,#049879 55%,#046454);
     --grad-btn:linear-gradient(180deg,#07c99e,#00a884);
   }
-  @media (prefers-color-scheme: dark), (min-width: 761px){
+  @media all{
     :root{
       --head:#123b33; --panel:#131d1f; --panel2:#1a2628; --bg:#0c1416; --dot:rgba(255,255,255,.04);
       --in:#1d2a2c; --out:#0b4338; --text:#eaf2f0; --meta:#8da3a0; --line:#263436; --hover:#1a2a2a;
@@ -220,7 +221,7 @@
   .sv-body video{max-width:100%;max-height:100%}
   .sv-cap.clear{background:none;font-size:20px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85)}
   .modal video{max-width:100%;max-height:220px;border-radius:8px}
-  @media (prefers-color-scheme: dark), (min-width: 761px){ html{color-scheme:dark} }
+  @media all{ html{color-scheme:dark} }
   @media (min-width:761px){
     .screen{place-items:safe center;background:radial-gradient(900px 520px at 50% -10%,color-mix(in srgb,var(--green) 16%,transparent),transparent),radial-gradient(700px 500px at 100% 100%,rgba(4,152,121,.12),transparent),var(--bg)}
     .auth-card{max-width:760px}
@@ -409,7 +410,7 @@ function setIcon(el, name, size) { el.replaceChildren(icon(name, size)); }
 
 const hue = (s) => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
 const initials = (s) => (String(s).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
-const isDark = () => matchMedia('(prefers-color-scheme: dark), (min-width: 761px)').matches;
+const isDark = () => true;
 const nameColor = (s) => `hsl(${hue(s)} 65% ${isDark() ? 68 : 36}%)`;
 const dayKey = (d) => d.toLocaleDateString('en-CA');
 const timeStr = (d) => d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -613,7 +614,7 @@ async function loadChats() {
 let chatsT; const scheduleChats = () => { clearTimeout(chatsT); chatsT = setTimeout(loadChats, 250); };
 function updateTitle() {
   const n = S.chats.reduce((a, c) => a + c.unread, 0);
-  document.title = n ? `(${n}) Buku Tamu` : 'Buku Tamu';
+  document.title = n ? `(${n}) Pojok Diskusi` : 'Pojok Diskusi';
 }
 
 /* ============================ daftar samping ============================ */
@@ -1515,7 +1516,7 @@ function stopApp() {
   try { db.removeAllChannels(); } catch {}
   sigChans.clear();
   Object.assign(S, { started: null, user: null, me: null, chats: [], contacts: new Set(), blocked: new Set(), active: null, msgs: [], members: [], reply: null, online: new Set(), typing: new Map(), typCh: null, tab: 'chats', q: '' });
-  S.stories = []; S.seen = new Set(); S.profiles.clear(); closeModal(); closeChat(); $('q').value = ''; syncTabs(); document.title = 'Buku Tamu';
+  S.stories = []; S.seen = new Set(); S.profiles.clear(); closeModal(); closeChat(); $('q').value = ''; syncTabs(); document.title = 'Pojok Diskusi';
   clearAuthFields(); setAuthMode('login'); showScreen('auth');
 }
 
